@@ -1,0 +1,2 @@
+{"name":"Simulador de cohetes modelo","short_name":"Cohetes","description":"Simulador educativo de vuelo de cohetes modelo.","lang":"es-AR","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#0a2550","theme_color":"#0a2550",
+"icons":[{"src":"iconos/icono-192.png","sizes":"192x192","type":"image/png"},{"src":"iconos/icono-512.png","sizes":"512x512","type":"image/png"},{"src":"iconos/icono-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

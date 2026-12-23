@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Simulador de cohetes modelo</title>
+<meta name="claude:search" content="Simulador educativo de vuelo de cohetes modelo en español. Se cargan las medidas del cohete y los datos publicados de un motor comercial certificado, y se ve el vuelo animado con altura, velocidad, deriva, estabilidad y controles de seguridad. Tiene una guía de recuperación con cálculo de paracaídas, armado, plegado y pruebas. Tiene un chat con IA que usa la clave de cada persona. Incluye lecciones, herramientas, lista de lanzamiento y descargos. Diseño azul marino, blanco y celeste, parecido a un OpenRocket simplificado.">
+<meta name="description" content="Simulador educativo de vuelo de cohetes modelo, con lecciones y controles de seguridad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2550">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(fuentes/barlow-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:600 700;src:url(fuentes/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fuentes/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#061630);--ink:light-dark(#0a2550,#eaf4fd);--suave:light-dark(#48618a,#a5bfdd);
+--panel:light-dark(#e6f3fd,#0d2648);--linea:light-dark(#b5d3ec,#29487a);--campo:light-dark(#fff,#071b3a);
+--azul:light-dark(#1560bd,#7cc4f0);--sobre:light-dark(#fff,#061630);
+--ambar:light-dark(#8a5200,#ffc861);--rojo:light-dark(#b3261e,#ff9a90);
+--marino:#0a2550;--celeste:#9fd6f7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.cifra b,.lectura b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(26px,3vw,34px)}h3{font-size:21px}
+p{margin:.5em 0;max-width:68ch}ul,ol{padding-left:1.25em;margin:.5em 0;max-width:68ch}li{margin:.3em 0}
+a{color:var(--azul)}small,.nota{font-size:14px;color:var(--suave)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:8px 18px;border:1.5px solid var(--azul);border-radius:8px;background:none;color:var(--azul);font-weight:600}
+button.lleno{background:var(--azul);color:var(--sobre)}button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid light-dark(#1560bd,#9fd6f7);outline-offset:2px}
+input:not([type=checkbox],[type=range],[type=radio]),select{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--linea);border-radius:8px;background:var(--campo);font-size:16px}
+input[aria-invalid=true]{border-color:var(--rojo)}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none;accent-color:#1560bd;margin:1px 0 0}
+.lados{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:0;z-index:5;background:var(--marino);color:#fff;padding-top:env(safe-area-inset-top,0px)}
+header>div{display:flex;align-items:center;gap:20px;min-height:58px}
+header strong{font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif;flex:1}
+nav{position:fixed;inset:auto 0 0;z-index:6;display:flex;background:var(--marino);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;height:64px;color:#c4def4;text-decoration:none;font-size:13px;font-weight:600}
+nav a[aria-current]{color:var(--marino);background:var(--celeste)}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+nav a:focus-visible,header button:focus-visible{outline-color:#fff;outline-offset:-4px}
+main>section{padding-block:clamp(22px,3vw,44px)}main>section[hidden]{display:none}
+.aviso{background:var(--celeste);color:var(--marino);padding-block:9px;font-size:15px}.aviso[hidden]{display:none}.aviso a{color:inherit;font-weight:600}
+/* simulador */
+#simulador{padding:0}
+.sim{display:grid;background:var(--marino)}
+.cielo{position:relative;background:linear-gradient(#0a2550,#1b62b4 55%,#8fcdf3);color:#fff;display:flex;flex-direction:column}
+.cielo h1{padding-top:18px}.cielo .bajada{margin:4px 0 0;color:#dceefc}
+#escena{display:block;width:100%;height:clamp(330px,52vh,560px)}
+#escena text{font:600 14px Barlow,system-ui,sans-serif;fill:#fff}
+.lectura{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-block:10px;background:var(--marino)}
+.lectura span{font-size:13px;color:#c4def4;display:block}.lectura b{font-size:clamp(20px,2.6vw,28px);font-variant-numeric:tabular-nums}
+.mandos{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:4px 16px;background:var(--marino)}
+.mandos button{background:var(--celeste);border-color:var(--celeste);color:var(--marino);min-width:112px}
+.mandos input{flex:1 1 130px;height:44px;margin:0;accent-color:var(--celeste)}
+.mandos select{width:auto;background:#0f3266;border-color:#5b8cc4;color:#fff}
+.datos{padding-block:20px;background:var(--panel)}
+.datos details{border-top:1.5px solid var(--linea)}.datos details:last-of-type{border-bottom:1.5px solid var(--linea)}
+summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:18px;min-height:48px}
+summary small{font-weight:400;display:block}
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px 14px;padding-bottom:18px;align-items:end}
+.campos .ancho{grid-column:1/-1}
+label.c{display:block;font-size:15px;font-weight:600;line-height:1.25}label.c i{font-style:normal;font-weight:400;color:var(--suave)}
+label.c :is(input,select){margin-top:5px;font-weight:400}.err{color:var(--rojo);font-size:14px;font-weight:600;display:block}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px 24px;margin:16px 0}
+.cifra b{display:block;font-size:clamp(32px,4vw,46px);font-variant-numeric:tabular-nums}.cifra span{color:var(--suave);font-size:15px}
+.dos{display:grid;gap:28px 48px}h2+.dos{margin-top:14px}
+.ctrl{list-style:none;padding:0;margin:14px 0;max-width:none}
+.ctrl li{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:11px 0;margin:0;border-top:1.5px solid var(--linea)}
+.ctrl em{font-style:normal;font-weight:600;align-self:start}.bien{color:var(--azul)}.revisar{color:var(--ambar)}.peligro{color:var(--rojo)}
+.graf{width:100%;height:230px;display:block;touch-action:pan-y}.graf text,.plano text{font:14px Barlow,system-ui,sans-serif;fill:var(--ink)}
+.plano{width:100%;height:auto;display:block}
+.banda{background:var(--panel)}
+.bloque{padding-block:clamp(24px,3vw,44px)}
+.lec{border-top:1.5px solid var(--linea)}.lec[open] summary{color:var(--azul)}.lec>div{padding-bottom:22px}
+fieldset{border:0;background:var(--panel);border-radius:10px;padding:16px;margin:16px 0 0;max-width:72ch}legend{font-weight:600;float:left;width:100%;margin-bottom:6px}
+.op{display:flex;gap:10px;padding:8px 0;clear:both;cursor:pointer}
+.formula{background:var(--panel);padding:10px 14px;border-radius:8px;display:inline-block;font-weight:600;margin:6px 0}
+table{border-collapse:collapse;width:100%;max-width:640px}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1.5px solid var(--linea);font-variant-numeric:tabular-nums}
+dl{columns:2 300px;column-gap:48px}dl div{break-inside:avoid;padding-bottom:12px}dt{font-weight:600}dd{margin:0}
+.chk{display:flex;gap:12px;padding:11px 0;border-top:1.5px solid var(--linea);cursor:pointer;max-width:72ch}
+.chk:has(:checked) span{color:var(--suave);text-decoration:line-through}
+.comp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px}.comp button{padding:0}
+.barra{height:10px;border-radius:5px;background:var(--linea);max-width:420px}.barra i{display:block;height:100%;border-radius:5px;background:var(--azul)}
+dialog{border:0;border-radius:14px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#061630e0}dialog .cab{background:var(--marino);color:#fff;padding:20px 22px}dialog .cpo{padding:14px 22px 22px}
+#paracaidas{padding-block:clamp(22px,3vw,44px) 0}
+#saltos{display:flex;gap:8px;padding:10px 0}#saltos button{flex:none}
+.scroll{overflow-x:auto}
+.pasos{list-style:none;counter-reset:p;padding:0;max-width:none;display:grid;gap:24px 48px;margin:18px 0 0}
+.pasos li{counter-increment:p;display:grid;grid-template-columns:44px 1fr;margin:0}.pasos li::before{content:counter(p);font:700 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--azul)}
+.pasos p{margin:.3em 0}.ojo{font-weight:600}
+.pliegues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:26px;margin-top:16px}.pliegues svg{width:100%;height:150px;background:var(--panel);border-radius:10px;display:block;margin-bottom:10px}
+.dib{width:100%;max-width:520px;display:block}.dib text,#rMolde text{font:600 15px Barlow,system-ui,sans-serif;fill:var(--ink)}
+.tb{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;align-items:center;padding:8px 0;border-top:1.5px solid var(--linea);max-width:760px}.tb b{font-size:17px}.tb div{height:14px;background:var(--linea);border-radius:7px;overflow:hidden}.tb i{display:block;height:100%;background:var(--azul)}.tb span{grid-column:2}
+.pru{padding:12px 0;border-top:1.5px solid var(--linea);max-width:80ch}.pru p{margin:.2em 0}
+#irIA{color:var(--marino);background:var(--celeste);font-weight:600;font-size:15px;text-decoration:none;padding:9px 14px;border-radius:8px;white-space:nowrap}#irIA[data-activo]{background:#fff}
+textarea{font:inherit;color:inherit;width:100%;padding:10px;border:1.5px solid var(--linea);border-radius:8px;background:var(--campo);resize:vertical}
+#iaChat{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin:14px 0}#iaCharla{display:grid;gap:12px;min-height:180px;align-content:end}.msj{border-radius:12px;padding:6px 16px;overflow-wrap:anywhere}.msj.yo{background:var(--marino);color:#fff;justify-self:end;max-width:85%}.msj.ia{background:var(--panel)}.sug{text-align:left}
+#toast{position:fixed;z-index:9;left:50%;translate:-50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--marino);color:#fff;border:1.5px solid var(--celeste);border-radius:10px;padding:8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}
+#toast[hidden]{display:none}#toast button{color:var(--celeste);border:0;padding:4px 8px}
+@media(max-width:899px){.n-descargos{display:none}}
+@media(max-width:420px){header strong{font-size:19px}#irIA{font-size:14px;padding:9px 10px}header>div{gap:10px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1.5px solid var(--linea)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:600}.stack td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--suave)}
+.lectura span{font-size:13px}.ctrl li{grid-template-columns:76px 1fr}}
+@media(min-width:900px){
+body{padding-bottom:0}nav{position:static;gap:4px;padding:0}nav a{height:58px;padding:0 14px;font-size:16px;flex:none}nav svg{display:none}
+.sim{grid-template-columns:minmax(0,1.45fr) minmax(360px,1fr)}.cielo{position:sticky;top:58px;height:calc(100vh - 100px);min-height:520px;max-height:860px}#escena{flex:1;height:0}
+.datos{padding-inline:28px}.dos,.pasos{grid-template-columns:1fr 1fr}#pruebas{display:grid;grid-template-columns:1fr 1fr;gap:0 48px}#toast{bottom:24px}}
+</style>
+</head>
+<body>
+<header><div class="lados"><strong>Simulador de cohetes modelo</strong><a id="irIA" href="#asistente">Preguntar a la IA</a><nav id="nav" aria-label="Secciones"></nav></div></header>
+<main>
+<div id="aviso" class="aviso lados">Uso educativo. Los resultados son estimaciones y no autorizan un lanzamiento. <a href="#descargos">Leer los descargos</a></div>
+<section id="simulador" aria-label="Simulador">
+  <div class="sim">
+    <div class="cielo">
+      <div class="lados"><h1 id="titulo">Tu vuelo</h1><p class="bajada" id="bajada"></p></div>
+      <svg id="escena" role="img" aria-label="Animación del vuelo simulado"></svg>
+      <div class="lectura lados" id="lectura"></div>
+      <div class="mandos lados"><button id="lanzar">Lanzar</button><input type="range" id="tiempo" min="0" max="1000" value="0" aria-label="Momento del vuelo"><select id="ritmo" aria-label="Velocidad de la animación"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
+    </div>
+    <div class="datos lados">
+      <h2>Datos del cohete</h2>
+      <p class="nota">Arranca con un ejemplo inventado. Cambiá cualquier valor y el vuelo se recalcula solo.</p>
+      <form id="form"></form>
+      <div class="fila" style="margin-top:16px"><button id="reset">Volver al ejemplo</button><button id="copiar">Copiar resumen</button></div>
+      <details style="margin-top:16px"><summary>Mis cohetes guardados <small>Quedan en este dispositivo</small></summary>
+        <div class="campos"><label class="c">Nombre<input id="nombre" maxlength="40" autocomplete="off"></label><button id="guardar" class="lleno">Guardar</button>
+        <label class="c">Guardados<select id="lista"></select></label><div class="fila"><button id="cargar">Cargar</button><button id="borrar">Borrar</button></div></div></details>
+    </div>
+  </div>
+  <div class="bloque lados"><h2>Resultados</h2><div class="cifras" id="cifras"></div>
+    <div class="dos"><div><h3>Controles</h3><p id="veredicto" aria-live="polite"></p><ul class="ctrl" id="controles"></ul></div>
+    <div><h3>Estabilidad</h3><div id="plano"></div><p id="estabTxt"></p>
+      <h3 style="margin-top:26px">Altura en el tiempo</h3><svg class="graf" id="gAlt" role="img" aria-label="Gráfico de altura en el tiempo"></svg>
+      <h3 style="margin-top:20px">Velocidad en el tiempo</h3><svg class="graf" id="gVel" role="img" aria-label="Gráfico de velocidad en el tiempo"></svg>
+      <div class="fila"><button id="fijar">Fijar para comparar</button><button id="soltar" hidden>Quitar comparación</button><span class="nota" id="fijado"></span></div></div></div></div>
+  <div class="bloque lados banda"><h2>Qué tiene en cuenta el simulador</h2>
+    <div class="dos"><div><h3>Sí calcula</h3><ul><li>Empuje, peso y resistencia del aire a cada instante, con la masa bajando mientras el motor quema.</li><li>Densidad del aire según la temperatura y la altura del lugar.</li><li>Centro de presión con las ecuaciones de Barrowman.</li><li>Deriva por viento durante el descenso con paracaídas.</li></ul></div>
+    <div><h3>No calcula</h3><ul><li>Giros, vibraciones ni la tendencia a apuntar contra el viento en el ascenso.</li><li>Ráfagas, cambios de viento con la altura ni térmicas.</li><li>Fallas del motor, de las aletas o del paracaídas.</li><li>Vuelos cercanos a la velocidad del sonido, varias etapas o grupos de motores.</li></ul></div></div>
+    <p>La curva de empuje es una aproximación: un pico inicial y una meseta que respetan el impulso total. La altura real puede ser bastante distinta. Medila y ajustá el coeficiente de arrastre.</p></div>
+</section>
+<section id="paracaidas" hidden>
+  <div class="lados"><h1>Recuperación con paracaídas</h1><p>Todo lo que hace falta para que el cohete vuelva entero: calcular el paracaídas, armar el sistema, plegarlo y probarlo en tierra.</p>
+  <div class="scroll" id="saltos" role="navigation" aria-label="Partes de esta sección"></div></div>
+  <div class="bloque lados" id="p-calcular"><h2>Calculá tu paracaídas</h2><p id="rUso"></p>
+    <div class="dos"><div><div class="campos" id="rCampos"></div><p class="nota" id="rAyuda"></p><div class="cifras" id="rCifras"></div><p id="rTexto" aria-live="polite"></p><div class="fila"><button id="usarPara" class="lleno">Usar en el simulador</button></div></div>
+    <div><h3>Molde para cortarlo</h3><div id="rMolde"></div><p id="rMoldeT"></p></div></div>
+    <h3 style="margin-top:26px">Qué cambia con el tamaño</h3><p>Más grande baja más suave, pero el viento lo lleva más lejos. Todos con la misma forma y el mismo cohete.</p><div id="rBarras"></div></div>
+  <div class="bloque lados banda" id="p-como"><h2>Cómo funciona</h2><div class="dos"><div id="dGuardado"></div><div id="dBajando"></div></div>
+    <p>El motor comercial trae de fábrica la carga que separa la ojiva, y su retardo define cuándo actúa. Se usa tal como viene, según las instrucciones del fabricante. Esta guía cubre solo la parte mecánica: tela, hilos, cordón y anclajes.</p></div>
+  <div class="bloque lados" id="p-herramientas"><h2>Herramientas y materiales</h2><div class="dos"><div><h3>Herramientas</h3><div id="lHerr"></div></div><div><h3>Materiales para tu cohete</h3><div id="lMat"></div></div></div><div class="fila" style="margin-top:14px"><button id="copiarLista">Copiar la lista</button></div></div>
+  <div class="bloque lados banda" id="p-armar"><h2>Armado paso a paso</h2><ol class="pasos" id="pasos"></ol></div>
+  <div class="bloque lados" id="p-plegar"><h2>Plegado antes de cada vuelo</h2><p>Hacelo el mismo día. Un paracaídas que pasó meses plegado se marca y le cuesta abrir.</p><div class="pliegues" id="pliegues"></div></div>
+  <div class="bloque lados banda" id="p-probar"><h2>Pruebas en tierra</h2><p>Todas son a mano y sin motor. Si una falla, corregí y repetila.</p><div id="pruebas"></div>
+    <h3 style="margin-top:30px">Medí el coeficiente real de tu paracaídas</h3><p>Colgale un peso igual al del cohete y soltalo desde un lugar alto y seguro, sin viento y con un adulto responsable. Dejá que se abra y cronometrá solo el último tramo, cuando ya baja parejo. Repetí cinco veces y usá el promedio.</p><div class="campos" id="cCampos" style="max-width:640px"></div><p class="cifra"><b id="rCdM"></b><span id="rCdT"></span></p><button id="usarCd">Usar este coeficiente</button></div>
+  <div class="bloque lados" id="p-problemas"><h2>Si algo sale mal</h2><div id="fallas"></div><p class="nota">Referencias: <a href="https://nar.org/ModelRocketSafetyCode">código de seguridad de la NAR</a>, <a href="https://nar.org/?p=3808">guía de paracaídas de la NAR</a>, <a href="https://www.rocketshoppe.com/info/The_Mathematics_of_Parachutes.pdf">matemática de paracaídas</a> y <a href="https://www.nakka-rocketry.net/Appendix-K.htm">fuerza de apertura</a>. El largo del cordón y la resistencia sugerida son reglas prácticas, no normas.</p></div>
+</section>
+<section id="aprender" class="lados" hidden><h1>Aprender lo básico</h1><p>Seis lecciones cortas, sin conocimientos previos. Cada una cierra con una pregunta.</p><p id="avance"></p><div class="barra"><i id="avanceB"></i></div><div id="lecciones" style="margin-top:22px"></div><h2 style="margin-top:36px">Glosario</h2><dl id="glosario"></dl></section>
+<section id="herramientas" class="lados" hidden><h1>Medir y calcular</h1><div class="dos" style="margin-top:22px">
+  <div><h2>Medir la altura alcanzada</h2><p>Parate a una distancia conocida de la plataforma y medí el ángulo hasta el cohete en su punto más alto.</p><div class="campos" id="hAltura"></div><p class="cifra"><b id="rAltura"></b><span>altura medida</span></p><p class="nota">Funciona mejor si el cohete subió derecho y si estás a una distancia parecida a la altura que esperás.</p></div>
+  <div><h2>Calcular el centro de gravedad</h2><p>Pesá cada parte y medí la distancia desde la punta de la ojiva hasta el centro de esa parte. No incluyas el motor, porque el simulador lo suma solo.</p><div id="comps"></div><div class="fila"><button id="masComp">Agregar parte</button></div><p class="cifra" style="margin-top:14px"><b id="rCg"></b><span id="rCgM"></span></p><button id="usarCg">Usar en el simulador</button></div>
+</div></section>
+<section id="asistente" class="lados" hidden><h1>Preguntale a la IA</h1><p>Un asistente que conoce esta aplicación y los datos de tu cohete. Usa tu propia clave de Claude, ChatGPT o Gemini.</p>
+  <p id="iaPrevia" class="revisar" hidden>En esta vista previa el chat no se puede conectar. Funciona cuando la aplicación está publicada en su propio sitio.</p>
+  <div class="dos" style="margin-top:18px"><div class="chat"><div id="iaCharla" role="log" aria-live="polite"></div><form id="iaChat"><textarea id="iaTexto" rows="2" aria-label="Tu pregunta" maxlength="4000"></textarea><button class="lleno" id="iaEnviar">Enviar</button></form><div class="fila"><button id="iaNueva" hidden>Nueva conversación</button></div><p class="nota">La IA puede equivocarse y no reemplaza a tu docente. No responde sobre fabricación de motores, propelentes ni cargas.</p></div>
+  <div><details id="iaConfig"><summary>Proveedor y clave <small id="iaEstado" role="status"></small></summary><form id="iaForm"><div class="campos"><label class="c">Proveedor<select id="iaProv"></select></label><label class="c">Modelo<select id="iaModelo"></select></label><label class="c ancho">Clave de API<input id="iaClave" type="password" autocomplete="off" spellcheck="false"></label></div>
+    <label class="op"><input type="checkbox" id="iaRecordar"><span>Recordar la clave en este dispositivo. No lo marques en una computadora compartida: sin esto, se borra al cerrar la pestaña.</span></label><div class="fila"><button class="lleno" id="iaGuardar">Guardar y probar</button><button type="button" id="iaBorrar">Borrar la clave</button></div></form>
+    <h3 style="margin-top:22px">Cómo conseguir la clave</h3><ol id="iaPasos"></ol></details>
+    <h3 style="margin-top:22px">Costo y privacidad</h3><ul><li><b>Cada pregunta la pagás vos</b> al proveedor. ChatGPT Plus, Claude Pro y otros planes se pagan aparte y no incluyen la API.</li><li>Los precios de la lista son por millón de tokens, de entrada y de salida. Una pregunta corta suele usar unos pocos miles. Poné siempre un límite de gasto.</li><li>La clave queda en tu dispositivo y viaja solo al proveedor. Quien publica la aplicación no la ve.</li><li>Tu pregunta, la conversación y los datos del cohete se envían al proveedor, que puede guardarlos según sus condiciones. No escribas datos personales.</li><li>La clave es como una contraseña: no la compartas. Revisá también la edad mínima que pide cada proveedor.</li></ul></div></div></section>
+<section id="seguridad" class="lados" hidden><h1>Seguridad</h1><p>Si un punto no se cumple, no se lanza. Siempre tiene que haber una persona responsable y con experiencia a cargo.</p>
+  <div class="dos" style="margin-top:20px"><div><h2>Lista de lanzamiento</h2><p id="chkN" aria-live="polite"></p><div id="chks"></div><button id="chkR" style="margin-top:12px">Empezar de nuevo</button></div>
+  <div><h2>Si no enciende</h2><ol><li>Avisá en voz alta que falló el encendido.</li><li>Sacá la llave de seguridad o desconectá la batería.</li><li>Esperá al menos 60 segundos sin que nadie se acerque.</li><li>Recién ahí se acerca solo la persona responsable.</li></ol>
+  <h2 style="margin-top:28px">Tamaño mínimo del campo</h2><p>Lado más corto del terreno según el impulso total del motor.</p><table><thead><tr><th>Clase</th><th>Impulso total</th><th>Campo</th></tr></thead><tbody id="tCampo"></tbody></table><p class="nota">Valores del <a href="https://nar.org/ModelRocketSafetyCode">código de seguridad de la NAR</a> (Estados Unidos), pasados a metros y redondeados. Con viento hace falta más.</p>
+  <h2 style="margin-top:28px">Reglas en Argentina</h2><p>Los cohetes de aficionados están regulados por la ANAC en la RAAC Parte 32, que hasta 2025 era la Parte 101. Quedan fuera de esa regulación los cohetes de modelismo que cumplen <b>todo</b> esto:</p><ul><li>Hasta 110 g de propelente, de quemado lento.</li><li>Hasta 450 g de peso total, con el propelente.</li><li>Hechos de papel, madera o plástico frágil, sin partes metálicas.</li><li>Operados sin peligro para personas, bienes o aeronaves.</li></ul><p>Fuera de esos límites hay restricciones de distancia, visibilidad, horario y espacio aéreo, y puede hacer falta autorización. Los motores también pueden estar alcanzados por las normas de materiales pirotécnicos de la ANMaC.</p><p class="nota">Fuentes: <a href="https://apada.org.ar/wp-content/uploads/2022/08/RAAC-PARTE-101-ABRIL-2017.pdf">texto de la ex Parte 101</a> y <a href="https://www.ecofield.net/Legales/Aviacion/res550-25_ANAC.htm">Resolución ANAC 550/25</a>, consultadas en diciembre de 2026. Es un resumen: confirmá la versión vigente con la ANAC, la ANMaC y el municipio antes de lanzar.</p></div></div></section>
+<section id="descargos" class="lados" hidden><h1>Descargos de responsabilidad</h1><div id="descTxt"></div><p class="nota">Este texto es un modelo general y no fue revisado por un abogado. Conviene que lo revise la institución antes de difundir la aplicación.</p></section>
+</main>
+<dialog id="puerta" aria-labelledby="pT"><div class="cab"><h2 id="pT">Antes de empezar</h2></div><div class="cpo"><ul id="puertaTxt"></ul><p><a href="#" id="verTodo">Leer los descargos completos</a></p><div id="puertaTodo" hidden></div><label class="op"><input type="checkbox" id="acepto"><span>Leí los descargos y entiendo que esta aplicación es solo educativa.</span></label><button class="lleno" id="entrar" disabled style="width:100%;margin-top:8px">Entrar</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="calculos.js"></script>
+<script src="contenido.js"></script>
+<script src="asistente.js"></script>
+<script src="app.js"></script>
+</body></html>
