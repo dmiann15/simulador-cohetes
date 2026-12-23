@@ -168,6 +168,8 @@ function cuadro() {
 let corre = false, ult = 0;
 function paso(ahora) {
   if (!corre) return;
+  // Hasta 30 cuadros por segundo. El primer aviso puede traer una hora anterior a la del clic: nunca se retrocede.
+  if (ahora - ult < 30) return requestAnimationFrame(paso);
   tAct += Math.min(.1, (ahora - ult) / 1000) * $('ritmo').value; ult = ahora;
   if (tAct >= R.vuelo.tTotal) { tAct = R.vuelo.tTotal; parar(); }
   cuadro(); if (corre) requestAnimationFrame(paso);
@@ -179,6 +181,7 @@ $('lanzar').onclick = () => {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) { tAct = R.vuelo.tTotal; parar(); return cuadro(); }
   corre = true; ult = performance.now(); $('lanzar').textContent = 'Pausar'; requestAnimationFrame(paso);
 };
+document.addEventListener('visibilitychange', () => { if (document.hidden && corre) { parar(); cuadro(); } });
 $('tiempo').oninput = e => { if (!R?.vuelo) return; tAct = e.target.value / 1000 * R.vuelo.tTotal; parar(); cuadro(); };
 
 // ---------- Pantalla del simulador ----------
