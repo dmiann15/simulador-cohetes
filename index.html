@@ -21,6 +21,7 @@
 --panel:light-dark(#e6f3fd,#0d2648);--linea:light-dark(#b5d3ec,#29487a);--campo:light-dark(#fff,#071b3a);
 --azul:light-dark(#1560bd,#7cc4f0);--sobre:light-dark(#fff,#061630);
 --ambar:light-dark(#8a5200,#ffc861);--rojo:light-dark(#b3261e,#ff9a90);
+--s1:light-dark(#1560bd,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);--s4:light-dark(#4a3aa7,#9085e9);
 --marino:#0a2550;--celeste:#9fd6f7}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -73,7 +74,7 @@ label.c :is(input,select){margin-top:5px;font-weight:400}.err{color:var(--rojo);
 .fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px 24px;margin:16px 0}
 .cifra b{display:block;font-size:clamp(32px,4vw,46px);font-variant-numeric:tabular-nums}.cifra span{color:var(--suave);font-size:15px}
-.dos{display:grid;gap:28px 48px}h2+.dos{margin-top:14px}
+.dos{display:grid;gap:28px 48px}h2+.dos,h2+form{margin-top:14px}
 .ctrl{list-style:none;padding:0;margin:14px 0;max-width:none}
 .ctrl li{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:11px 0;margin:0;border-top:1.5px solid var(--linea)}
 .ctrl em{font-style:normal;font-weight:600;align-self:start}.bien{color:var(--azul)}.revisar{color:var(--ambar)}.peligro{color:var(--rojo)}
@@ -84,6 +85,9 @@ label.c :is(input,select){margin-top:5px;font-weight:400}.err{color:var(--rojo);
 .lec{border-top:1.5px solid var(--linea)}.lec[open] summary{color:var(--azul)}.lec>div{padding-bottom:22px}
 fieldset{border:0;background:var(--panel);border-radius:10px;padding:16px;margin:16px 0 0;max-width:72ch}legend{font-weight:600;float:left;width:100%;margin-bottom:6px}
 .op{display:flex;gap:10px;padding:8px 0;clear:both;cursor:pointer}
+.ancha{max-width:none}.ancha td{vertical-align:top}.elige{display:inline-flex;align-items:center;gap:6px;min-height:32px;min-width:32px;cursor:pointer}.elige i{width:6px;height:26px;border-radius:3px}
+.chica{gap:6px;flex-wrap:nowrap}.chica button{min-height:36px;padding:4px 10px;font-size:14px}.g3{height:300px}.ley{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 22px;max-width:none}.ley li{display:flex;align-items:center;gap:8px;margin:0}.cifra small{font:600 20px Barlow,sans-serif;color:var(--suave)}
+input[type=file]{padding:8px!important}
 .elegida td{font-weight:600}
 .formula{background:var(--panel);padding:10px 14px;border-radius:8px;display:inline-block;font-weight:600;margin:6px 0}
 table{border-collapse:collapse;width:100%;max-width:640px}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1.5px solid var(--linea);font-variant-numeric:tabular-nums}
@@ -95,7 +99,7 @@ dl{columns:2 300px;column-gap:48px}dl div{break-inside:avoid;padding-bottom:12px
 dialog{border:0;border-radius:14px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#061630e0}dialog .cab{background:var(--marino);color:#fff;padding:20px 22px}dialog .cpo{padding:14px 22px 22px}
 #paracaidas{padding-block:clamp(22px,3vw,44px) 0}
-#saltos{display:flex;gap:8px;padding:10px 0}#saltos button{flex:none}
+.saltos{display:flex;gap:8px;padding:10px 0}.saltos button{flex:none}
 .scroll{overflow-x:auto}
 .pasos{list-style:none;counter-reset:p;padding:0;max-width:none;display:grid;gap:24px 48px;margin:18px 0 0}
 .pasos li{counter-increment:p;display:grid;grid-template-columns:44px 1fr;margin:0}.pasos li::before{content:counter(p);font:700 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--azul)}
@@ -108,10 +112,11 @@ dialog::backdrop{background:#061630e0}dialog .cab{background:var(--marino);color
 textarea{font:inherit;color:inherit;width:100%;padding:10px;border:1.5px solid var(--linea);border-radius:8px;background:var(--campo);resize:vertical}
 #iaChat{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin:14px 0}#iaCharla{display:grid;gap:12px;min-height:180px;align-content:end}.msj{border-radius:12px;padding:6px 16px;overflow-wrap:anywhere}.msj.yo{background:var(--marino);color:#fff;justify-self:end;max-width:85%}.msj.ia{background:var(--panel)}.sug{text-align:left}
 #toast{position:fixed;z-index:9;left:50%;translate:-50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--marino);color:#fff;border:1.5px solid var(--celeste);border-radius:10px;padding:8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw}
-#toast[hidden]{display:none}#toast button{color:var(--celeste);border:0;padding:4px 8px}
+#toast[hidden]{display:none}#toast span{flex:1;min-width:0;overflow-wrap:anywhere}#toast button{flex:none;margin-right:-8px;color:var(--celeste);border:0;padding:4px 8px}
 @media(max-width:899px){.n-descargos{display:none}}
-@media(max-width:420px){header strong{font-size:19px}#irIA{font-size:14px;padding:9px 10px}header>div{gap:10px}}
+@media(max-width:420px){nav a{font-size:12px}header strong{font-size:19px}#irIA{font-size:14px;padding:9px 10px}header>div{gap:10px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1.5px solid var(--linea)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:600}.stack td:not(:first-child)::before{content:attr(data-l) ": ";color:var(--suave)}
+.ancha td:not(:first-child,.todo){display:inline-block;width:49%;vertical-align:top;padding-right:8px}
 .lectura span{font-size:13px}.ctrl li{grid-template-columns:76px 1fr}}
 @media(min-width:900px){
 body{padding-bottom:0}nav{position:static;gap:4px;padding:0}nav a{height:58px;padding:0 14px;font-size:16px;flex:none}nav svg{display:none}
@@ -155,7 +160,7 @@ body{padding-bottom:0}nav{position:static;gap:4px;padding:0}nav a{height:58px;pa
 </section>
 <section id="paracaidas" hidden>
   <div class="lados"><h1>Recuperación con paracaídas</h1><p>Todo lo que hace falta para que el cohete vuelva entero: calcular el paracaídas, armar el sistema, plegarlo y probarlo en tierra.</p>
-  <div class="scroll" id="saltos" role="navigation" aria-label="Partes de esta sección"></div></div>
+  <div class="scroll saltos" id="saltos" role="navigation" aria-label="Partes de esta sección"></div></div>
   <div class="bloque lados" id="p-calcular"><h2>Calculá tu paracaídas</h2><p id="rUso"></p>
     <div class="dos"><div><div class="campos" id="rCampos"></div><p class="nota" id="rAyuda"></p><div class="cifras" id="rCifras"></div><p id="rTexto" aria-live="polite"></p><div class="fila"><button id="usarPara" class="lleno">Usar en el simulador</button></div></div>
     <div><h3>Molde para cortarlo</h3><div id="rMolde"></div><p id="rMoldeT"></p></div></div>
@@ -176,6 +181,32 @@ body{padding-bottom:0}nav{position:static;gap:4px;padding:0}nav a{height:58px;pa
   <div class="bloque lados" id="p-probar"><h2>Pruebas en tierra</h2><p>Todas son a mano y sin motor. Si una falla, corregí y repetila.</p><div id="pruebas"></div>
     <h3 style="margin-top:30px">Medí el coeficiente real de tu paracaídas</h3><p>Colgale un peso igual al del cohete y soltalo desde un lugar alto y seguro, sin viento y con un adulto responsable. Dejá que se abra y cronometrá solo el último tramo, cuando ya baja parejo. Repetí cinco veces y usá el promedio.</p><div class="campos" id="cCampos" style="max-width:640px"></div><p class="cifra"><b id="rCdM"></b><span id="rCdT"></span></p><button id="usarCd">Usar este coeficiente</button></div>
   <div class="bloque lados banda" id="p-problemas"><h2>Si algo sale mal</h2><div id="fallas"></div><p class="nota">Referencias: <a href="https://nar.org/ModelRocketSafetyCode">código de seguridad de la NAR</a>, <a href="https://nar.org/?p=3808">guía de paracaídas de la NAR</a>, <a href="https://www.rocketshoppe.com/info/The_Mathematics_of_Parachutes.pdf">matemática de paracaídas</a> y <a href="https://www.nakka-rocketry.net/Appendix-K.htm">fuerza de apertura</a>. El largo del cordón y la resistencia sugerida son reglas prácticas, no normas.</p></div>
+</section>
+<section id="registro" hidden>
+  <div class="lados" style="padding-top:clamp(0px,1vw,8px)"><h1>Registro de vuelos y motores</h1><p>Cargá lo que midió tu altímetro, comparalo con la simulación y descubrí cómo se comporta tu cohete de verdad. Todo queda en este dispositivo.</p>
+  <div class="scroll saltos" id="vSaltos" role="navigation" aria-label="Partes del registro"><button data-p="comparar">Lanzamientos</button><button data-p="cargar">Cargar</button><button data-p="carac">Caracterizar</button><button data-p="motores">Motores</button></div></div>
+  <div class="bloque lados" id="v-comparar"><h2>Lanzamientos</h2>
+    <div id="vVacio"><p>Todavía no cargaste ninguno. Podés empezar con tu último vuelo o mirar un ejemplo inventado.</p><button id="vEjemplo">Ver un ejemplo</button></div>
+    <div id="vCon" hidden><div id="vTabla" class="scroll" tabindex="0" role="group" aria-label="Tabla de lanzamientos"></div>
+      <h3 style="margin-top:28px">Altura en el tiempo</h3><p id="vGrafN" class="nota"></p><svg class="graf g3" id="vGraf" role="img" aria-label="Altura en el tiempo de los lanzamientos elegidos"></svg><ul class="ley" id="vLey"></ul>
+      <label class="op"><input type="checkbox" id="vSim" checked><span>Mostrar también la simulación, en línea cortada</span></label></div>
+    <div class="fila" style="margin-top:14px"><button id="vPlanilla">Descargar planilla</button><button id="vBajar">Descargar copia</button><button id="vTraer">Sumar una copia</button><input type="file" id="vArch" accept=".json,application/json" hidden></div><p class="nota">La copia guarda lanzamientos y motores. Sirve de respaldo y para compartirlos con tu grupo.</p></div>
+  <div class="bloque lados banda" id="v-cargar"><h2 id="lTitulo">Cargar un lanzamiento</h2>
+    <form id="lForm" novalidate><div class="dos"><div><h3>El cohete ese día</h3><div class="campos" style="margin-top:12px"><label class="c">Nombre del cohete<input id="lNombre" maxlength="40" autocomplete="off"></label><label class="c">Fecha<input id="lFecha" type="date"></label>
+      <label class="c ancho">Medidas del cohete<select id="lDe"></select></label><label class="c ancho">Motor usado<select id="lMotor"></select></label></div><div class="campos" id="lCond"></div>
+      <label class="c">Nota <i>(opcional)</i><input id="lNota" maxlength="200" autocomplete="off"></label></div>
+    <div><h3>Lo que mediste</h3><p>Con un altímetro, elegí el archivo CSV y se completa solo. También podés escribir los valores a mano.</p><label class="c">Archivo del altímetro <i>(CSV o texto, opcional)</i><input id="lArchivo" type="file" accept=".csv,.txt,.tsv,.pf2,text/csv,text/plain"></label>
+      <div id="csvOpc" class="campos" style="margin-top:12px" hidden><label class="c">Columna de tiempo<select id="csvT"></select></label><label class="c">Unidad de tiempo<select id="csvM"><option value="s">Segundos</option><option value="ms">Milisegundos</option></select></label><label class="c">Columna de altura<select id="csvH"></select></label><label class="c">Unidad de altura<select id="csvU"><option value="m">Metros</option><option value="ft">Pies</option></select></label></div>
+      <p id="csvTxt" role="status"></p><div class="campos" id="lMed"></div></div></div>
+      <p id="lError" class="peligro" role="alert"></p><div class="fila"><button class="lleno" id="lGuardar">Guardar lanzamiento</button><button type="button" id="lCancelar" hidden>Cancelar</button></div></form></div>
+  <div class="bloque lados" id="v-carac"><h2>Caracterizar tu cohete</h2><p>De cada vuelo sale el coeficiente de arrastre con el que la simulación llega a la altura que mediste. Al promediar varios, el simulador predice mejor el próximo.</p>
+    <p id="cVacio">Cuando cargues un lanzamiento, acá vas a ver sus coeficientes.</p>
+    <div id="cCon" hidden><label class="c" style="max-width:340px">Cohete<select id="cGrupo"></select></label><div class="cifras" id="cCifras"></div><p id="cTexto" aria-live="polite"></p><div id="cTabla" class="scroll" tabindex="0" role="group" aria-label="Coeficientes de cada lanzamiento"></div><div class="fila" style="margin-top:14px"><button class="lleno" id="cUsar">Usar estos valores en el simulador</button></div></div>
+    <p class="nota">El arrastre ajustado también absorbe otras diferencias: variaciones del motor, masa mal pesada, ráfagas o error del altímetro. Compará vuelos con poco viento y no cambies el cohete entre uno y otro.</p></div>
+  <div class="bloque lados banda" id="v-motores"><h2>Comparar motores</h2><p>Todos calculados con el cohete que está en el <a href="#simulador">simulador</a>. Marcá hasta cuatro para ver sus vuelos. En color se marcan los valores bajos: conviene un empuje de 5 veces el peso, salir de la guía a 13,5 m/s y 1 calibre de estabilidad.</p>
+    <div id="mTabla" class="scroll" tabindex="0" role="group" aria-label="Tabla de motores"></div><h3 style="margin-top:28px">Altura en el tiempo, simulada</h3><p id="mGrafN" class="nota"></p><svg class="graf g3" id="mGraf" role="img" aria-label="Altura simulada con cada motor elegido"></svg><ul class="ley" id="mLey"></ul>
+    <h3 style="margin-top:28px">Agregar un motor</h3><p>Copiá los datos del envase o de <a href="https://www.thrustcurve.org/">ThrustCurve</a>. Verificá también que el diámetro entre en tu cohete.</p>
+    <form id="mForm" novalidate><div class="campos"><label class="c ancho" style="max-width:420px">Marca y código<input id="nNombre" maxlength="40" autocomplete="off" placeholder="Marca D12-5"></label></div><div class="campos" id="nCampos"></div><label class="op"><input type="checkbox" id="nCert"><span>Es un motor comercial certificado y estos son los datos que publica el fabricante. La aplicación no analiza motores propios.</span></label><p id="nError" class="peligro" role="alert"></p><button class="lleno">Agregar motor</button></form></div>
 </section>
 <section id="aprender" class="lados" hidden><h1>Aprender lo básico</h1><p>Seis lecciones cortas, sin conocimientos previos. Cada una cierra con una pregunta.</p><p id="avance"></p><div class="barra"><i id="avanceB"></i></div><div id="lecciones" style="margin-top:22px"></div><h2 style="margin-top:36px">Glosario</h2><dl id="glosario"></dl></section>
 <section id="herramientas" class="lados" hidden><h1>Medir y calcular</h1><div class="dos" style="margin-top:22px">
@@ -199,9 +230,11 @@ body{padding-bottom:0}nav{position:static;gap:4px;padding:0}nav a{height:58px;pa
 </main>
 <dialog id="puerta" aria-labelledby="pT"><div class="cab"><h2 id="pT">Antes de empezar</h2></div><div class="cpo"><ul id="puertaTxt"></ul><p><a href="#" id="verTodo">Leer los descargos completos</a></p><div id="puertaTodo" hidden></div><label class="op"><input type="checkbox" id="acepto"><span>Leí los descargos y entiendo que esta aplicación es solo educativa.</span></label><button class="lleno" id="entrar" disabled style="width:100%;margin-top:8px">Entrar</button></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="calculos.js?v=5"></script>
-<script src="contenido.js?v=5"></script>
-<script src="asistente.js?v=5"></script>
-<script src="escena.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="calculos.js?v=6"></script>
+<script src="contenido.js?v=6"></script>
+<script src="asistente.js?v=6"></script>
+<script src="escena.js?v=6"></script>
+<script src="analisis.js?v=6"></script>
+<script src="registro.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body></html>

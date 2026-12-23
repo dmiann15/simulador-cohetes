@@ -25,10 +25,14 @@ const GRUPOS = [
 const CAMPOS = GRUPOS.flatMap(g => g[2]);
 // Cada modo de recuperación y los campos que agrega a los de siempre
 const MODOS = { simple: ['Un paracaídas', []], altimetro: ['Dual: drogue y principal con altímetro', ['altP', 'dDiam', 'dCd', 'demora']], liberador: ['Dual: un paracaídas con liberador', ['altP']] };
-const EXTRA = ['altP', 'dDiam', 'dCd', 'demora'], usa = id => !EXTRA.includes(id) || MODOS[S.modo][1].includes(id);
+const EXTRA = ['altP', 'dDiam', 'dCd', 'demora'], usa = (id, s = S) => !EXTRA.includes(id) || MODOS[s.modo][1].includes(id);
 const FORMAS = { ojival: 'Ojival', conica: 'Cónica', parabolica: 'Parabólica', eliptica: 'Redondeada' };
 // Datos de ThrustCurve, consultados en diciembre de 2026: impulso, quemado, máximo, retardo, masa, propelente, largo
 const MOTORES = { 'Estes A8-3 (18 mm)': [2.5, .7, 9.7, 3, 16, 3, 70], 'Estes B6-4 (18 mm)': [4.3, .9, 12.1, 4, 19, 6, 70], 'Estes C6-5 (18 mm)': [8.8, 1.9, 14.1, 5, 24, 11, 70], 'Estes D12-5 (24 mm)': [16.8, 1.7, 29.7, 5, 44, 21, 70], 'Estes E12-6 (24 mm)': [27.2, 2.4, 33.3, 6, 59, 36, 95], 'AeroTech F44W-8 (24 mm)': [41.5, 1, 50, 8, 48, 19.7, 70], 'AeroTech G80T-10 (29 mm)': [136.6, 1.7, 108.5, 10, 128, 63, 124] };
+// Motores que agregó la persona. Cada uno guarda los mismos siete datos publicados.
+let propios = leer('motores', {}); for (const k in propios) if (!Array.isArray(propios[k]) || propios[k].length !== 7 || !propios[k].every(Number.isFinite)) delete propios[k];
+const motores = () => ({ ...MOTORES, ...propios });
+const listaMotores = vacio => `<option value="">${vacio}</option>` + (Object.keys(propios).length ? `<optgroup label="Los que agregaste">${Object.keys(propios).map(m => `<option>${esc(m)}</option>`).join('')}</optgroup>` : '') + `<optgroup label="Incluidos">${Object.keys(MOTORES).map(m => `<option>${m}</option>`).join('')}</optgroup>`;
 const IDM = ['mImp', 'mTb', 'mMax', 'mRet', 'mMasa', 'mProp', 'mLargo'];
 const EJEMPLO = { ...Object.fromEntries(CAMPOS.map(c => [c[0], c[5]])), forma: 'ojival', n: '3', modo: 'simple' };
 const EJEMPLO_DUAL = { mImp: '136,6', mTb: '1,7', mMax: '108,5', mRet: '10', mMasa: '128', mProp: '63', mLargo: '124', masa: '750', diam: '66', largo: '1000', cg: '550', ojiva: '250', cd: '0,6', raiz: '120', punta: '60', env: '70', flecha: '60', pos: '870', pDiam: '90', viento: '14', guia: '1,5', campo: '500', modo: 'altimetro' };
@@ -38,7 +42,7 @@ let S = sano(leer('actual', {})), R = null, fijo = null;
 
 const campo = ([id, et, un, , , ], valor) => `<label class="c" id="${id}L">${et} <i>(${un})</i><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(valor)}" aria-describedby="${id}E"><span class="err" id="${id}E"></span></label>`;
 $('form').innerHTML = GRUPOS.map(([t, sub, cs], i) => `<details ${i < 1 ? 'open' : ''}><summary>${t} <small>${sub}</small></summary><div class="campos">${
-  i === 0 ? `<label class="c ancho">Elegir un motor<select id="preset"><option value="">Cargar los datos a mano</option>${Object.keys(MOTORES).map(m => `<option>${m}</option>`).join('')}</select></label>` : ''}${
+  i === 0 ? `<label class="c ancho">Elegir un motor<select id="preset"></select></label>` : ''}${
   i === 1 ? `<label class="c">Forma de la ojiva<select id="forma">${Object.entries(FORMAS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>` : ''}${
   i === 2 ? `<label class="c">Cantidad<select id="n"><option>3</option><option>4</option><option>6</option></select></label>` : ''}${
   i === 3 ? `<label class="c ancho">Tipo de recuperación<select id="modo">${Object.entries(MODOS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>` : ''}${
@@ -50,16 +54,19 @@ const MODO_TXT = { simple: 'La carga del motor abre el paracaídas cuando termin
   altimetro: 'Un altímetro comercial saca el drogue en el apogeo y el principal a la altura que elijas. El retardo del motor queda como respaldo: poné 0 si el motor no trae carga de expulsión.',
   liberador: 'La carga del motor saca el paracaídas plegado y un liberador comercial lo suelta a la altura que elijas. Hasta ahí, el cohete cae separado en dos partes.' };
 const verModo = () => { for (const id of EXTRA) $(id + 'L').hidden = !usa(id); $('modoTxt').textContent = MODO_TXT[S.modo]; $('pDiamL').firstChild.textContent = S.modo === 'altimetro' ? 'Diámetro del principal ' : 'Diámetro '; };
+const pintarPreset = () => { $('preset').innerHTML = listaMotores('Cargar los datos a mano'); marcarPreset(); };
 const volcar = () => { for (const k in EJEMPLO) $(k).value = S[k]; marcarPreset(); verModo(); };
-function marcarPreset() { $('preset').value = Object.keys(MOTORES).find(m => MOTORES[m].every((v, i) => num(S[IDM[i]]) === v)) || ''; }
+const nombreMotor = s => { const M = motores(); return Object.keys(M).find(m => M[m].every((v, i) => num(s[IDM[i]]) === v)) || ''; };
+function marcarPreset() { $('preset').value = nombreMotor(S); }
 const coma = n => String(n).replace('.', ',');
 
 // ---------- Cálculo ----------
-function calcular() {
+// Revisa los datos de un cohete, sin tocar la pantalla.
+function revisar(s) {
   const v = {}, errores = {};
   for (const [id, , , min, max] of CAMPOS) {
-    if (id === 'mMax' && !String(S[id]).trim()) { v[id] = 0; continue; }
-    v[id] = num(S[id]); if (!usa(id)) { if (!(v[id] >= min && v[id] <= max)) v[id] = num(EJEMPLO[id]); continue; }
+    if (id === 'mMax' && !String(s[id]).trim()) { v[id] = 0; continue; }
+    v[id] = num(s[id]); if (!usa(id, s)) { if (!(v[id] >= min && v[id] <= max)) v[id] = num(EJEMPLO[id]); continue; }
     if (Number.isNaN(v[id])) errores[id] = 'Falta un número';
     else if (v[id] < min || v[id] > max) errores[id] = `Entre ${coma(min)} y ${coma(max)}`;
   }
@@ -73,23 +80,31 @@ function calcular() {
   mal('pos', v.pos + v.raiz > v.largo + 0.5, 'Las aletas pasan el final del cohete');
   mal('pos', v.pos < v.ojiva, 'Las aletas van detrás de la ojiva');
   mal('mLargo', v.mLargo > v.largo, 'Más largo que el cohete');
-  for (const [id] of CAMPOS) { $(id + 'E').textContent = errores[id] || ''; $(id).setAttribute('aria-invalid', !!errores[id]); }
-  if (Object.keys(errores).length) { const id = Object.keys(errores)[0]; return { error: `Revisá el campo «${CAMPOS.find(c => c[0] === id)[1]}»: ${errores[id].toLowerCase()}.` }; }
-
+  return { v, errores };
+}
+const primerError = errores => { const id = Object.keys(errores)[0]; return id && `Revisá el campo «${CAMPOS.find(c => c[0] === id)[1]}»: ${errores[id].toLowerCase()}.`; };
+// Simula un cohete cualquiera: el de la pantalla, uno guardado o el de un lanzamiento registrado.
+function evaluar(s) {
+  const { v, errores } = revisar(s), error = primerError(errores), prom = v.mImp / v.mTb; if (error) return { error, errores };
   const total = v.masa + v.mMasa;
   const cg = (v.masa * v.cg + v.mMasa * (v.largo - v.mLargo / 2)) / total;    // motor al ras de la cola
-  const { cp, cnAletas, xAletas } = C.centroPresion({ forma: S.forma, largoOjiva: v.ojiva, diametro: v.diam, n: +S.n, raiz: v.raiz, punta: v.punta, envergadura: v.env, flecha: v.flecha, posAletas: v.pos });
+  const { cp, cnAletas, xAletas } = C.centroPresion({ forma: s.forma, largoOjiva: v.ojiva, diametro: v.diam, n: +s.n, raiz: v.raiz, punta: v.punta, envergadura: v.env, flecha: v.flecha, posAletas: v.pos });
   const margen = (cp - cg) / v.diam, rho = C.densidad(v.alt, v.temp);
   const base = { v, total, cg, cp, margen, rho, prom };
   if (margen < 0) return { ...base, error: 'El cohete es inestable, así que su trayectoria no se puede predecir. Corregí la estabilidad antes de simular.' };
   const areaAleta = (v.raiz + v.punta) / 2 * v.env / 1e6;
   const datos = { masa: v.masa / 1e3, diametro: v.diam / 1e3, cd: v.cd, rho, guia: v.guia, inclinacion: v.incl, viento: v.viento / 3.6, paracaidas: v.pDiam / 100, cdParacaidas: v.pCd,
-    modo: S.modo, alturaPrincipal: v.altP, drogue: v.dDiam / 100, cdDrogue: v.dCd, demora: v.demora, cdaTumbo: C.arrastreTumbo(v.largo / 1e3, v.diam / 1e3, areaAleta, +S.n),
+    modo: s.modo, alturaPrincipal: v.altP, drogue: v.dDiam / 100, cdDrogue: v.dCd, demora: v.demora, cdaTumbo: C.arrastreTumbo(v.largo / 1e3, v.diam / 1e3, areaAleta, +s.n),
     cuerpo: { cn: 2 + cnAletas, cp: cp / 1e3, cnAletas, xAletas: xAletas / 1e3, cg: v.cg / 1e3, xMotor: (v.largo - v.mLargo / 2) / 1e3, largo: v.largo / 1e3 },
     motor: { impulso: v.mImp, quemado: v.mTb, empujeMax: v.mMax, retardo: v.mRet, masa: v.mMasa / 1e3, propelente: v.mProp / 1e3 } };
   const vuelo = C.simular(datos);
   if (vuelo.noDespega) return { ...base, error: 'El cohete no sale de la guía: es demasiado pesado para este motor.' };
   return { ...base, datos, vuelo, bajada: C.velocidadDescenso((total - v.mProp) / 1e3, v.pDiam / 100, v.pCd, rho) };
+}
+function calcular() {
+  const r = evaluar(S), errores = r.errores || {};
+  for (const [id] of CAMPOS) { $(id + 'E').textContent = errores[id] || ''; $(id).setAttribute('aria-invalid', !!errores[id]); }
+  return r;
 }
 
 function controles(r) {
@@ -138,14 +153,20 @@ function plano(r) {
   return `<svg class="plano" viewBox="0 0 ${W} ${2 * my}" role="img" aria-label="Cohete a escala con centro de gravedad y centro de presión">${aleta(-1)}${aleta(1)}<rect x="${x(v.ojiva)}" y="${my - R0}" width="${(v.largo - v.ojiva) * e}" height="${2 * R0}" fill="#9fd6f7"/><path d="${nariz}" fill="#1b62b4"/><rect x="${x(v.largo - v.mLargo)}" y="${my - R0 * .5}" width="${v.mLargo * e}" height="${R0}" fill="#0a2550"/>${marca(cg, 'CG', '#fff', true)}${marca(cp, 'CP', '#ff8a5c', false)}</svg>`;
 }
 
-function grafico(svg, serie, unidad, previa) {
-  const W = svg.clientWidth, H = 230; if (!W) return;
-  const todas = previa ? [...serie, ...previa] : serie, xm = Math.max(...todas.map(p => p[0])), ym = Math.max(...todas.map(p => p[1])) * 1.08 || 1;
+// Escala y cuadrícula comunes a todos los gráficos de línea
+function ejes(W, H, xm, ym) {
   const paso = m => { const p = 10 ** Math.floor(Math.log10(m / 4)); return [1, 2, 5, 10].map(k => k * p).find(k => m / k <= 5); };
   const X = t => 46 + t / xm * (W - 62), Y = y => H - 30 - y / ym * (H - 52), marcas = (m, p) => Array.from({ length: Math.floor(m / p) + 1 }, (_, i) => i * p);
   const linea = s => 'M' + s.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L');
+  const fondo = marcas(ym, paso(ym)).map(y => `<path d="M46 ${Y(y)}H${W - 16}" stroke="var(--linea)"/><text x="40" y="${Y(y) + 5}" text-anchor="end">${fmt(y)}</text>`).join('') + marcas(xm, paso(xm)).map(t => `<text x="${X(t)}" y="${H - 10}" text-anchor="middle">${fmt(t)}${t ? '' : ' s'}</text>`).join('');
+  return { X, Y, linea, fondo };
+}
+function grafico(svg, serie, unidad, previa) {
+  const W = svg.clientWidth, H = 230; if (!W) return;
+  const todas = previa ? [...serie, ...previa] : serie, xm = Math.max(...todas.map(p => p[0])), ym = Math.max(...todas.map(p => p[1])) * 1.08 || 1;
+  const { X, Y, linea, fondo } = ejes(W, H, xm, ym);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = marcas(ym, paso(ym)).map(y => `<path d="M46 ${Y(y)}H${W - 16}" stroke="var(--linea)"/><text x="40" y="${Y(y) + 5}" text-anchor="end">${fmt(y)}</text>`).join('') + marcas(xm, paso(xm)).map(t => `<text x="${X(t)}" y="${H - 10}" text-anchor="middle">${fmt(t)}${t ? '' : ' s'}</text>`).join('')
+  svg.innerHTML = fondo
     + `<text x="4" y="13">${unidad}</text>` + (previa ? `<path d="${linea(previa)}" fill="none" stroke="var(--suave)" stroke-width="2" stroke-dasharray="5 5"/>` : '')
     + `<path d="${linea(serie)}" fill="none" stroke="var(--azul)" stroke-width="2.5" stroke-linejoin="round"/><g class="cur"></g>`;
   svg.onpointermove = svg.onpointerdown = e => {
@@ -210,7 +231,7 @@ const cambio = () => { grabar('actual', S); pintar(); };
 let espera;
 $('form').addEventListener('input', e => {
   const id = e.target.id;
-  if (id === 'preset') { const m = MOTORES[e.target.value]; if (!m) return; m.forEach((v, i) => S[IDM[i]] = coma(v)); volcar(); return cambio(); }
+  if (id === 'preset') { const m = motores()[e.target.value]; if (!m) return; m.forEach((v, i) => S[IDM[i]] = coma(v)); volcar(); return cambio(); }
   if (!(id in EJEMPLO)) return; S[id] = e.target.value; if (id === 'modo') verModo(); if (IDM.includes(id)) marcarPreset(); clearTimeout(espera); espera = setTimeout(cambio, 150);
 });
 $('form').onsubmit = e => e.preventDefault();
@@ -405,7 +426,7 @@ const SUGERIDAS = ['¿Qué puedo mejorar en mi cohete?', '¿Por qué necesito es
 const vaciar = () => { corte?.abort(); charla = []; $('iaCharla').innerHTML = `<div id="iaVacio"><p>Preguntá lo que no entiendas. El asistente ve los datos y resultados de tu cohete.</p><div class="fila">${SUGERIDAS.map(s => `<button type="button" class="sug">${s}</button>`).join('')}</div></div>`; $('iaNueva').hidden = true; };
 $('iaNueva').onclick = vaciar;
 $('iaCharla').onclick = e => { if (!e.target.matches('.sug')) return; $('iaTexto').value = e.target.textContent; claves[ia.proveedor] ? enviar() : ($('iaConfig').open = true, $('iaClave').focus()); };
-const contexto = () => (R?.vuelo ? resumen() : `El simulador no puede calcular el vuelo: ${R?.error || 'faltan datos'}`) + (P?.mat ? `\n\nParacaídas calculado: ${$('rCifras').innerText.replace(/\s*\n+\s*/g, ' ')}` : '');
+const contexto = () => (R?.vuelo ? resumen() : `El simulador no puede calcular el vuelo: ${R?.error || 'faltan datos'}`) + (P?.mat ? `\n\nParacaídas calculado: ${$('rCifras').innerText.replace(/\s*\n+\s*/g, ' ')}` : '') + Registro.resumen();
 async function enviar() {
   if (corte) return corte.abort();
   const p = ia.proveedor, texto = $('iaTexto').value.trim(); if (!texto || !claves[p]) return;
@@ -444,7 +465,7 @@ $('acepto').onchange = e => $('entrar').disabled = !e.target.checked;
 $('entrar').onclick = () => { grabar('acepto', 1); $('puerta').close(); };
 
 // ---------- Navegación ----------
-const SECC = [['simulador', 'Simulador', 'M12 3c3 3 4 6 4 10l-1 4H9l-1-4c0-4 1-7 4-10ZM8 13l-3 4v2l4-2M16 13l3 4v2l-4-2M11 21h2'], ['paracaidas', 'Paracaídas', 'M3 11a9 8 0 0 1 18 0c-3-2-4-2-6 0-2-2-4-2-6 0-2-2-3-2-6 0ZM3 11l9 10 9-10M9 11l3 10 3-10'], ['aprender', 'Aprender', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14'], ['herramientas', 'Medir', 'M3 17 17 3l4 4L7 21ZM8 12l2 2M12 8l2 2'], ['seguridad', 'Seguridad', 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6ZM8.5 12l2.5 2.5 4.5-5'], ['descargos', 'Descargos', 'M6 3h9l4 4v14H6ZM9 11h7M9 15h7']];
+const SECC = [['simulador', 'Simulador', 'M12 3c3 3 4 6 4 10l-1 4H9l-1-4c0-4 1-7 4-10ZM8 13l-3 4v2l4-2M16 13l3 4v2l-4-2M11 21h2'], ['paracaidas', 'Paracaídas', 'M3 11a9 8 0 0 1 18 0c-3-2-4-2-6 0-2-2-4-2-6 0-2-2-3-2-6 0ZM3 11l9 10 9-10M9 11l3 10 3-10'], ['registro', 'Vuelos', 'M4 20V4M4 20h16M7 16l4-6 3 3 5-8'], ['aprender', 'Aprender', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14'], ['herramientas', 'Medir', 'M3 17 17 3l4 4L7 21ZM8 12l2 2M12 8l2 2'], ['seguridad', 'Seguridad', 'M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6ZM8.5 12l2.5 2.5 4.5-5'], ['descargos', 'Descargos', 'M6 3h9l4 4v14H6ZM9 11h7M9 15h7']];
 $('nav').innerHTML = SECC.map(([id, n, d]) => `<a href="#${id}" class="n-${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${n}</a>`).join('');
 function ir() {
   const id = [...SECC.map(s => s[0]), 'asistente'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'simulador';
@@ -452,10 +473,13 @@ function ir() {
   SECC.forEach(([s], i) => { $(s).hidden = s !== id; const a = $('nav').children[i]; s === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (id !== 'simulador' && corre) parar();
   $('aviso').hidden = id === 'descargos';
-  scrollTo(0, 0); if (id === 'simulador') { escena(); graficos(); } else if (id === 'paracaidas') dual();
+  scrollTo(0, 0); if (id === 'simulador') { escena(); graficos(); } else if (id === 'paracaidas') dual(); else if (id === 'registro') Registro.pintar();
 }
+Registro.iniciar({ $, esc, fmt, num, coma, leer, grabar, toast, campo, evaluar, revisar, primerError, sano, nombreMotor, motores, listaMotores, MOTORES, IDM, MODOS, EJEMPLO, CAMPOS, alSim, ejes,
+  actual: () => S, guardados: () => G, propios: () => propios, ponerPropios: x => { propios = x; grabar('motores', x); pintarPreset(); } });
 addEventListener('hashchange', ir);
-verVista(); volcar(); listar(); pintarComps(); herramientas(); contar(); pintar(); ir();
+verVista(); pintarPreset(); volcar(); listar(); pintarComps(); herramientas(); contar(); pintar(); ir();
+let anchoV = innerWidth; addEventListener('resize', () => { if (anchoV !== innerWidth && !$('registro').hidden) Registro.graficar(); anchoV = innerWidth; });
 let ancho = 0; new ResizeObserver(([e]) => { const c = e.contentRect, k = Math.round(c.width) + 'x' + Math.round(c.height); if (k === ancho || !c.width) return; ancho = k; escena(); graficos(); }).observe($('marco'));
 document.fonts?.ready.then(() => { if (!corre) escena(); });   // el canvas no se actualiza solo cuando termina de cargar la letra
 

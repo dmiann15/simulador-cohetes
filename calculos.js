@@ -111,7 +111,7 @@
       if (vy > 0 && !etapa) r.vMax = Math.max(r.vMax, Math.hypot(vx, vy));   // solo en el ascenso
       if (t <= tb) { r.xQuemado = x; r.yQuemado = y; r.tQuemado = t; }
       if (y > r.apogeo) { r.apogeo = y; r.tApogeo = t; r.xApogeo = x; }
-      if (y < 0 || (y <= 0 && t > tb)) break;
+      if (y < 0 || (y <= 0 && t > tb) || (p.soloSubida && vy < 0 && t > tb && !enGuia)) break;
     }
     if (r.vGuia === 0) return { ...r, noDespega: true };
     const vf = Math.hypot(vx, vy); r.puntos.push([t, x, 0, vf, a, etapa]);
@@ -126,6 +126,9 @@
     return { ...real, tApogeoLibre: libre.tApogeo, retardoIdeal: Math.max(0, libre.tApogeo - p.motor.quemado) };
   }
 
+  // Solo la altura máxima, sin calcular la bajada: es lo que se repite al ajustar el arrastre.
+  const apogeo = p => { const r = volar({ ...p, soloSubida: true }, true); return r.noDespega ? 0 : r.apogeo; };
+
   // Orificios de toma de presión de la bahía del altímetro, en mm. Regla del manual del StratoLogger,
   // pasada de pulgadas: uno solo, o cuatro de la mitad del diámetro.
   const orificio = (diametroMm, largoMm) => diametroMm ** 2 * largoMm * 0.0016 / 25.4 ** 2;
@@ -139,6 +142,6 @@
   // Tirón de apertura con masa infinita y coeficiente 1,7 (tela plana circular). Da de más a propósito.
   const tiron = (v, area, cd, rho) => 1.7 * 0.5 * rho * v * v * cd * area;
 
-  const API = { G, CLASES, FORMAS, clase, densidad, centroPresion, empuje, velocidadDescenso, diametroPara, simular, AREAS, areaTela, ladoTela, velocidadTela, cdMedido, tiron, arrastreTumbo, orificio };
+  const API = { G, CLASES, FORMAS, clase, densidad, centroPresion, empuje, velocidadDescenso, diametroPara, simular, apogeo, AREAS, areaTela, ladoTela, velocidadTela, cdMedido, tiron, arrastreTumbo, orificio };
   if (typeof module !== 'undefined') module.exports = API; else raiz.Calculos = API;
 })(this);
