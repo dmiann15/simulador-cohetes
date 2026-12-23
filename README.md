@@ -15,6 +15,7 @@ Los resultados son estimaciones y no autorizan ningún lanzamiento. La aplicaci�
 - `calculos.js`: física del vuelo y del paracaídas
 - `asistente.js`: chat con IA. Cada persona usa su propia clave, que nunca se guarda en este repositorio
 - `app.js`: pantallas
+- `escena.js`: dibujo animado del vuelo
 - `sw.js`: uso sin conexión. Hay que cambiar `VERSION` al publicar cambios
 
 La tipografía Barlow se distribuye con la licencia que está en `fuentes/LICENSE`.

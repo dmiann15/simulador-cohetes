@@ -49,51 +49,86 @@
   const velocidadDescenso = (masa, diam, cd, rho) => Math.sqrt(2 * masa * G / (rho * cd * Math.PI * diam * diam / 4));
   const diametroPara = (masa, v, cd, rho) => Math.sqrt(8 * masa * G / (Math.PI * rho * cd * v * v));
 
-  // Vuelo en dos dimensiones como masa puntual. x positivo = a favor del viento.
-  // La inclinación es contra el viento. El viento solo actúa con el paracaídas abierto.
+  // Área de arrastre (m²) de un cohete que cae separado y dando vueltas, sin tela abierta.
+  // Coeficientes medidos para OpenRocket: 0,56 el tubo de costado y 1,42 las aletas.
+  const ALETAS_EFECTIVAS = { 3: 1.5, 4: 1.41, 6: 1.73 };
+  const arrastreTumbo = (largo, diametro, areaAleta, n) => 0.56 * largo * diametro + 1.42 * ALETAS_EFECTIVAS[n] * areaAleta;
+
+  // Vuelo en dos dimensiones. x positivo = a favor del viento. Mientras sube, el cohete es un cuerpo que
+  // puede cabecear: la fuerza lateral del aire actúa en el centro de presión y lo gira hacia el viento.
+  // p.cuerpo trae { cn, cp, cnAletas, xAletas, cg, xMotor, largo } en metros desde la punta. Sin él, se alinea al instante.
+  // Modos: 'simple' (la eyección del motor abre el único paracaídas), 'altimetro' (drogue en el apogeo y
+  // principal a la altura elegida) y 'liberador' (eyección del motor y un paracaídas retenido hasta esa altura).
+  // Cada punto guardado es [t, x, y, velocidad, ángulo desde la vertical, etapa].
   function volar(p, abrir) {
-    const F = empuje(p.motor), tb = p.motor.quemado, tEy = tb + p.motor.retardo;
-    const areaC = Math.PI * p.diametro ** 2 / 4, areaP = Math.PI * p.paracaidas ** 2 / 4;
+    const F = empuje(p.motor), tb = p.motor.quemado, modo = p.modo || 'simple';
+    const tMotor = modo === 'altimetro' && !p.motor.retardo ? Infinity : tb + p.motor.retardo;   // con altímetro, 0 = motor sin eyección
+    const disco = d => Math.PI * d * d / 4, w = p.viento;
+    const cdaCohete = p.cd * disco(p.diametro);
+    const cdaEtapa = [cdaCohete, cdaCohete + (modo === 'altimetro' ? p.cdDrogue * disco(p.drogue) : p.cdaTumbo || 0), cdaCohete + p.cdParacaidas * disco(p.paracaidas)];
     const m0 = p.masa + p.motor.masa, mp = p.motor.propelente;
     const ang = p.inclinacion * Math.PI / 180, ux = -Math.sin(ang), uy = Math.cos(ang);
-    let t = 0, x = 0, y = 0, vx = 0, vy = 0, enGuia = true, abierto = false, sig = 0;
-    const r = { puntos: [], apogeo: 0, tApogeo: 0, xApogeo: 0, vMax: 0, vGuia: 0 };
+    let t = 0, x = 0, y = 0, vx = 0, vy = 0, enGuia = true, etapa = 0, sig = 0, a = -ang, giro = 0;
+    const r = { puntos: [], eventos: [], apogeo: 0, tApogeo: 0, xApogeo: 0, vMax: 0, vGuia: 0 };
+    const pasar = (n, causa) => { etapa = n; const e = { etapa: n, causa, t, x, y, v: Math.hypot(vx, vy), va: Math.hypot(vx - w, vy) }; r.eventos.push(e); r.puntos.push([t, x, y, e.v, a, n]); sig = t + 0.05; };
     while (t < 1800) {
-      if (t >= sig) { r.puntos.push([t, x, y]); sig += 0.05; }
-      if (abrir && !abierto && t >= tEy) { abierto = true; r.vApertura = Math.hypot(vx, vy); r.yApertura = y; r.xApertura = x; r.tApertura = t; }
-      const dt = abierto ? 0.004 : 0.001;
+      const v = Math.hypot(vx, vy);
+      if (t >= sig) { r.puntos.push([t, x, y, v, a, etapa]); sig += etapa ? 0.2 : 0.05; }
+      if (abrir && !enGuia) {
+        const cae = vy < 0 && t > r.tApogeo;
+        if (!etapa && t >= tMotor) pasar(modo === 'simple' ? 2 : 1, 'motor');
+        if (!etapa && modo === 'altimetro' && cae && t >= r.tApogeo + p.demora) pasar(1, 'altimetro');
+        if (etapa === 1 && cae && y <= p.alturaPrincipal) pasar(2, 'altura');
+      }
+      const dt = etapa ? 0.004 : 0.001;
       const m = m0 - mp * Math.min(t / tb, 1), f = F(t);
       if (enGuia) {
-        let v = Math.hypot(vx, vy);
-        const k = 0.5 * p.rho * p.cd * areaC / m;
-        v = Math.max(0, (v + (f / m - G * uy) * dt) / (1 + k * v * dt));
-        vx = v * ux; vy = v * uy;
-        if (v === 0 && t > tb) return { ...r, noDespega: true };
-        if (Math.hypot(x, y) >= p.guia) { enGuia = false; r.vGuia = v; }
+        const k = 0.5 * p.rho * cdaCohete / m;
+        const s = Math.max(0, (v + (f / m - G * uy) * dt) / (1 + k * v * dt));
+        vx = s * ux; vy = s * uy;
+        if (s === 0 && t > tb) return { ...r, noDespega: true };
+        if (Math.hypot(x, y) >= p.guia) { enGuia = false; r.vGuia = s; }
       } else {
-        const v = Math.hypot(vx, vy) || 1e-9, w = abierto ? p.viento : 0;
-        const rel = Math.hypot(vx - w, vy);
-        const k = 0.5 * p.rho * (p.cd * areaC + (abierto ? p.cdParacaidas * areaP : 0)) / m * rel * dt;
-        vx = (vx + f / m * vx / v * dt + k * w) / (1 + k);
-        vy = (vy + (f / m * vy / v - G) * dt) / (1 + k);
+        const rx = vx - w, ry = vy, rel = Math.hypot(rx, ry) || 1e-9;
+        const k = 0.5 * p.rho * cdaEtapa[etapa] / m * rel * dt;
+        let empX = 0, empY = 0;
+        if (!etapa) {
+          const b = p.cuerpo;
+          if (b) {
+            const mot = p.motor.masa - mp * Math.min(t / tb, 1), cg = (p.masa * b.cg + mot * b.xMotor) / m;
+            const inercia = m * (b.largo ** 2 / 12 + p.diametro ** 2 / 16), qA = 0.5 * p.rho * rel * rel * disco(p.diametro);
+            const ataque = a - Math.atan2(rx, ry), lateral = qA * b.cn * Math.sin(ataque);
+            const freno = 0.5 * p.rho * rel * disco(p.diametro) * b.cnAletas * (b.xAletas - cg) ** 2 / inercia;
+            giro = (giro - lateral * (b.cp - cg) / inercia * dt) / (1 + freno * dt); a += giro * dt;
+            const sus = lateral * Math.cos(ataque) / m; empX = sus * ry / rel; empY = -sus * rx / rel;
+          } else a = Math.atan2(rx, ry);
+          empX += f / m * Math.sin(a); empY += f / m * Math.cos(a);
+        }
+        vx = (vx + empX * dt + k * w) / (1 + k);
+        vy = (vy + (empY - G) * dt) / (1 + k);
       }
       x += vx * dt; y += vy * dt; t += dt;
-      if (vy > 0 && !abierto) r.vMax = Math.max(r.vMax, Math.hypot(vx, vy));   // solo en el ascenso
-      if (t <= tb) { r.yQuemado = y; r.tQuemado = t; }
+      if (vy > 0 && !etapa) r.vMax = Math.max(r.vMax, Math.hypot(vx, vy));   // solo en el ascenso
+      if (t <= tb) { r.xQuemado = x; r.yQuemado = y; r.tQuemado = t; }
       if (y > r.apogeo) { r.apogeo = y; r.tApogeo = t; r.xApogeo = x; }
       if (y < 0 || (y <= 0 && t > tb)) break;
     }
-    r.puntos.push([t, x, Math.max(0, y)]);
     if (r.vGuia === 0) return { ...r, noDespega: true };
-    return { ...r, tTotal: t, xFinal: x, vFinal: Math.hypot(vx, vy), abrio: abierto };
+    const vf = Math.hypot(vx, vy); r.puntos.push([t, x, 0, vf, a, etapa]);
+    const pr = r.eventos.find(e => e.etapa === 2);
+    return { ...r, tTotal: t, xFinal: x, vFinal: vf, abrio: !!pr, primera: r.eventos[0] || null, principal: pr || null };
   }
 
   function simular(p) {
     const real = volar(p, true);
     if (real.noDespega) return real;
     const libre = volar(p, false);                 // sin apertura, para saber el retardo ideal
-    return { ...real, retardoIdeal: Math.max(0, libre.tApogeo - p.motor.quemado) };
+    return { ...real, tApogeoLibre: libre.tApogeo, retardoIdeal: Math.max(0, libre.tApogeo - p.motor.quemado) };
   }
+
+  // Orificios de toma de presión de la bahía del altímetro, en mm. Regla del manual del StratoLogger,
+  // pasada de pulgadas: uno solo, o cuatro de la mitad del diámetro.
+  const orificio = (diametroMm, largoMm) => diametroMm ** 2 * largoMm * 0.0016 / 25.4 ** 2;
 
   // Área de la tela (m²). Hexágono y octógono se miden entre lados opuestos; el hueco central es circular.
   const AREAS = { hexagono: Math.sqrt(3) / 2, octogono: 2 * (Math.SQRT2 - 1), circulo: Math.PI / 4, cuadrado: 1 };
@@ -104,6 +139,6 @@
   // Tirón de apertura con masa infinita y coeficiente 1,7 (tela plana circular). Da de más a propósito.
   const tiron = (v, area, cd, rho) => 1.7 * 0.5 * rho * v * v * cd * area;
 
-  const API = { G, CLASES, FORMAS, clase, densidad, centroPresion, empuje, velocidadDescenso, diametroPara, simular, AREAS, areaTela, ladoTela, velocidadTela, cdMedido, tiron };
+  const API = { G, CLASES, FORMAS, clase, densidad, centroPresion, empuje, velocidadDescenso, diametroPara, simular, AREAS, areaTela, ladoTela, velocidadTela, cdMedido, tiron, arrastreTumbo, orificio };
   if (typeof module !== 'undefined') module.exports = API; else raiz.Calculos = API;
 })(this);
